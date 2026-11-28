@@ -888,6 +888,7 @@ V.show=function(){
  ${ev?.payout_status==='processing'?'<div class="rw mut">⏳ Telegram Gift отправляется. Не запускай повторную отправку.</div>':''}
  ${ev?.payout_status==='review_required'?'<div class="rw mut">⚠️ Telegram не подтвердил результат. Нужна ручная проверка. Повторная отправка заблокирована.</div>':''}
  ${ev?.payout_status==='sent'?'<div class="rw mut">🎁 Telegram Gift отправлен · '+esc(ev.gift_emoji||'🎁')+' · '+Number(ev.gift_star_cost||0)+' ⭐</div>':''}
+ <div class="card" style="margin-top:10px"><div class="row sp"><b>🎁 Каталог Telegram Gifts</b><button class="btn dk sm" data-act="showAdminGifts">Обновить</button></div><div class="mut">Баланс бота: '+fmt(U.showBotBalance||0)+' ⭐ · Подарков доступно: '+(U.showGifts||[]).length+'</div><div class="list" style="margin-top:6px">'+((U.showGifts||[]).slice(0,12).map(g=>'<div class="rw" style="cursor:default"><span>'+esc(g.emoji)+'</span><div class="grow">Подарок Telegram</div><b class="gold">'+Number(g.star_count)+' ⭐</b></div>').join('')||'<div class="rw mut">Нажми «Обновить», чтобы загрузить каталог.</div>')+'</div></div>
  </div>`:''}
  <button class="btn dk" style="margin-top:10px" data-act="showRefresh">Обновить</button>`;
 };
@@ -1108,7 +1109,7 @@ document.addEventListener('click',async e=>{const tb=e.target.closest('[data-tab
   catch(err){toast(err?.message||'Не удалось проголосовать')}
   return;
  }
- if(a==='showAdminCreate'||a==='showAdminRestart'||a==='showAdminVoting'||a==='showAdminFinish'||a==='showAdminPaid'||a==='showAdminSponsor'||a==='showAdminBalance'||a==='showAdminSendGift'){
+ if(a==='showAdminCreate'||a==='showAdminRestart'||a==='showAdminVoting'||a==='showAdminFinish'||a==='showAdminPaid'||a==='showAdminSponsor'||a==='showAdminBalance'||a==='showAdminSendGift'||a==='showAdminGifts'){
   if(!window.FE_IS_ADMIN)return toast('Нет доступа');
   try{
    if(a==='showAdminCreate')await window.feServerRequest('admin_show_create');
@@ -1128,6 +1129,11 @@ document.addEventListener('click',async e=>{const tb=e.target.closest('[data-tab
     const amount=r?.balance?.amount??r?.balance?.nanostar_amount??r?.balance?.stars??'неизвестно';
     toast('Баланс Telegram-бота: '+amount+' ⭐. Вывод — через Fragment.');
     return;
+   }
+   if(a==='showAdminGifts'){
+    const r=await window.feServerRequest('admin_show_gifts');
+    U.showGifts=r.gifts||[];U.showBotBalance=Number(r.bot_balance||0);U.showGiftError='';
+    render();toast('Каталог Telegram Gifts обновлён');return;
    }
    if(a==='showAdminVoting'){
     const latestShow=await window.feServerRequest('show_list');
