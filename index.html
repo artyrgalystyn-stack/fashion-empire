@@ -869,7 +869,7 @@ V.show=function(){
  const admin=window.FE_IS_ADMIN===true;
  const winner=ev?.winner_entry_id;
  const rows=entries.map((x,i)=>{const look=Array.isArray(x.look?.items)?x.look.items:[];return `<div class="rw" style="align-items:flex-start;cursor:default"><div class="grow"><b>${winner===x.id?'🏆 ':''}Образ #${i+1}</b>${admin?'<div class="mut">Игрок ID: '+esc(x.player_id??'—')+'</div>':''}<div class="mut">Голоса: ${x.votes}</div><div class="mut">${look.length?look.map(z=>esc(z.name||z.code||'Вещь')).join(' · '):'Образ отправлен'}</div></div>${ev?.status==='voting'&&!d.has_voted&&!x.is_mine?`<button class="btn sm" data-act="showVote" data-id="${x.id}">Голосовать</button>`:''}</div>`}).join('');
- return `<div class="hero"><div class="rt">FASHION EMPIRE · SPECIAL EVENT</div><h2 style="margin:8px 0">👗 Показ мод</h2><div class="mut">Собери образ, участвуй в голосовании и поборись за приз в настоящих Telegram Stars.</div><div class="big gold" style="margin:14px 0 4px">10 ⭐</div><div class="mut">Взнос за участие</div>
+ return `<div class="hero"><div class="rt">FASHION EMPIRE · SPECIAL EVENT</div><h2 style="margin:8px 0">👗 Показ мод</h2><div class="mut">Собери образ, участвуй в голосовании и поборись за настоящий Telegram Gift за счёт призового фонда.</div><div class="big gold" style="margin:14px 0 4px">10 ⭐</div><div class="mut">Взнос за участие</div>
  ${ev?`<div class="gift row" style="margin-top:14px"><div class="grow"><b>${ev.status==='open'?'Приём заявок открыт':ev.status==='voting'?'Идёт голосование':'Показ завершён'}</b><div class="mut">Собрано: ${ev.total_stars} ⭐ · Приз победителю: ${ev.prize_stars||Math.floor(Number(ev.total_stars)*.4)} ⭐</div></div></div>`:''}
  ${!ev?`<div class="card mut" style="margin-top:12px">Сейчас нет активного показа. Следи за анонсами!</div>`:''}
  ${ev?.status==='open'&&!d.my_entry?`<button class="btn gd" style="margin-top:12px" data-act="showEnter">Оплатить 10 ⭐ и участвовать</button>`:''}
@@ -884,8 +884,10 @@ V.show=function(){
  <div class="mut" style="font-size:12px;margin-top:6px">Вывод Stars выполняется владельцем бота через Fragment. Минимум — 1000 Stars; доступность начислений — после 21 дня.</div>
  ${ev?.status==='open'?'<button class="btn gd" data-act="showAdminVoting" data-id="'+ev.id+'">'+(entries.length===1?'Закрыть заявки и определить победителя':'Закрыть заявки и начать голосование')+'</button>':''}
  ${ev?.status==='voting'?'<button class="btn gd" data-act="showAdminFinish" data-id="'+ev.id+'">Завершить голосование</button>':''}
- ${ev?.status==='finished'&&ev.payout_status==='pending'?'<div class="rw"><div class="grow"><b>К выплате: '+ev.prize_stars+' ⭐</b><div class="mut">Победитель ID: '+(entries.find(x=>x.id===winner)?.player_id||'—')+'</div></div><button class="btn sm" data-act="showAdminPaid" data-id="'+ev.id+'">Подтвердить выплату</button></div>':''}
- ${ev?.payout_status==='sent'?'<div class="rw mut">Выплата отмечена как отправленная.</div>':''}
+ ${ev?.status==='finished'&&ev.payout_status==='pending'?'<div class="card"><b>🎁 Выдать Telegram Gift</b><div class="mut">Бюджет: '+ev.prize_stars+' ⭐ · Победитель ID: '+(entries.find(x=>x.id===winner)?.player_id||'—')+'</div><div class="mut">Баланс бота: '+fmt(U.showBotBalance||0)+' ⭐</div><div class="list" style="margin-top:8px">'+(U.showGifts||[]).filter(g=>Number(g.star_count)<=Number(ev.prize_stars)&&Number(g.star_count)<=Number(U.showBotBalance||0)).map(g=>'<button class="btn dk" style="margin:4px" data-act="showAdminSendGift" data-id="'+ev.id+'" data-giftid="'+esc(g.id)+'">'+esc(g.emoji)+' · '+Number(g.star_count)+' ⭐</button>').join('')||'<div class="rw mut">Нет доступных подарков в пределах бюджета и баланса бота.</div>'+'</div><div class="mut" style="font-size:11px;margin-top:8px">Отправка выполняется один раз. После подтверждения Telegram повторная отправка блокируется.</div></div>':''}
+ ${ev?.payout_status==='processing'?'<div class="rw mut">⏳ Telegram Gift отправляется. Не запускай повторную отправку.</div>':''}
+ ${ev?.payout_status==='review_required'?'<div class="rw mut">⚠️ Telegram не подтвердил результат. Нужна ручная проверка. Повторная отправка заблокирована.</div>':''}
+ ${ev?.payout_status==='sent'?'<div class="rw mut">🎁 Telegram Gift отправлен · '+esc(ev.gift_emoji||'🎁')+' · '+Number(ev.gift_star_cost||0)+' ⭐</div>':''}
  </div>`:''}
  <button class="btn dk" style="margin-top:10px" data-act="showRefresh">Обновить</button>`;
 };
@@ -937,7 +939,14 @@ function drawLots(){const e=$('#lots')||$('#orders')||$('#marketHistory');if(!e)
 
 async function loadShow(){
  U.showLoading=true;
- try{U.showData=await window.feServerRequest('show_list');}
+ try{
+  U.showData=await window.feServerRequest('show_list');
+  U.showGifts=[];U.showBotBalance=0;U.showGiftError='';
+  if(window.FE_IS_ADMIN&&U.showData?.event?.status==='finished'&&U.showData?.event?.payout_status==='pending'){
+   try{const gifts=await window.feServerRequest('admin_show_gifts');U.showGifts=gifts.gifts||[];U.showBotBalance=Number(gifts.bot_balance||0);}
+   catch(giftError){U.showGiftError=giftError?.message||'Не удалось загрузить каталог подарков';}
+  }
+ }
  catch(err){U.showData={event:null,entries:[],my_entry:false,has_voted:false};toast(err?.message||'Не удалось загрузить показ мод');}
  U.showLoading=false;
  if(tab==='show')render();
@@ -1099,7 +1108,7 @@ document.addEventListener('click',async e=>{const tb=e.target.closest('[data-tab
   catch(err){toast(err?.message||'Не удалось проголосовать')}
   return;
  }
- if(a==='showAdminCreate'||a==='showAdminRestart'||a==='showAdminVoting'||a==='showAdminFinish'||a==='showAdminPaid'||a==='showAdminSponsor'||a==='showAdminBalance'){
+ if(a==='showAdminCreate'||a==='showAdminRestart'||a==='showAdminVoting'||a==='showAdminFinish'||a==='showAdminPaid'||a==='showAdminSponsor'||a==='showAdminBalance'||a==='showAdminSendGift'){
   if(!window.FE_IS_ADMIN)return toast('Нет доступа');
   try{
    if(a==='showAdminCreate')await window.feServerRequest('admin_show_create');
@@ -1131,9 +1140,15 @@ document.addEventListener('click',async e=>{const tb=e.target.closest('[data-tab
    }
    if(a==='showAdminFinish')await window.feServerRequest('admin_show_finish',{eventId:id});
    if(a==='showAdminPaid'){
-    const note=prompt('Укажи подтверждение фактической отправки настоящего приза в Stars:');
-    if(!note||!note.trim())return;
-    await window.feServerRequest('admin_show_mark_paid',{eventId:id,note:note.trim()});
+    throw new Error('Ручное подтверждение отключено. Выбери Telegram Gift в каталоге.');
+   }
+   if(a==='showAdminSendGift'){
+    const giftId=String(el.dataset.giftid||'');
+    if(!giftId)throw new Error('Не выбран подарок');
+    if(!confirm('Отправить победителю Telegram Gift? Подарок будет оплачен с баланса бота. Повторная отправка после подтверждения невозможна.'))return;
+    const r=await window.feServerRequest('admin_show_send_gift',{eventId:id,giftId});
+    if(!r?.gift_sent)throw new Error('Telegram не подтвердил отправку подарка');
+    toast('Telegram Gift отправлен победителю!');
    }
    U.showData=null;await loadShow();toast('Данные показа обновлены');
   }catch(err){toast(err?.message||'Не удалось выполнить действие')}
