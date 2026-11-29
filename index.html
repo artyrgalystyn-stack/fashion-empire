@@ -1253,7 +1253,7 @@ if(a==='adminRefresh'||a==='adminClanRefresh'){if(!window.FE_IS_ADMIN)return toa
  if(a==='list')return listSheet(id);
  if(a==='dolist'){const x=S.inv.find(i=>i.u===id);if(!x)return toast('Предмет не найден');if(x.server)return serverCreateAuction(x);return toast('Выставлять можно только серверные предметы. Получи предмет в игре или купи его в магазине.')}
  if(a==='unlist')return toast('Локальные лоты отключены.')
- if(a==='invite'){if(!tgUser||!tgUser.id)return toast('Открой игру через Telegram, чтобы получить код');const deepLink='https://t.me/FashionEmpireBot/fashionempire?startapp=ref_'+encodeURIComponent(String(tgUser.id));const share='https://t.me/share/url?url='+encodeURIComponent(deepLink)+'&text='+encodeURIComponent('Присоединяйся ко мне в FASHION EMPIRE! Открой ссылку, чтобы начать игру:');TG&&TG.openTelegramLink?TG.openTelegramLink(share):window.open(share,'_blank');return}
+ if(a==='invite'){if(!tgUser||!tgUser.id)return toast('Открой игру через Telegram, чтобы получить код');const deepLink='https://t.me/FashionEmpireBot?start=ref_'+encodeURIComponent(String(tgUser.id));const share='https://t.me/share/url?url='+encodeURIComponent(deepLink)+'&text='+encodeURIComponent('Присоединяйся ко мне в FASHION EMPIRE! Открой ссылку, чтобы начать игру:');TG&&TG.openTelegramLink?TG.openTelegramLink(share):window.open(share,'_blank');return}
  if(a==='newclan')return clanSheet();
  if(a==='clanCreate'){
    const name=($('#cn')?.value||'').trim(),capacity=Number($('#ccap')?.value||25);
