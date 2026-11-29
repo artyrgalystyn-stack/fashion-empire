@@ -1363,7 +1363,7 @@ if(a==='adminRefresh'||a==='adminClanRefresh'){if(!window.FE_IS_ADMIN)return toa
  if(a==='clanWar')return clanWarSheet();
  if(a==='clanInvite'){
    if(!S.clan?.id)return toast('Не удалось получить ID клана. Обнови игру.');
-   const deepLink='https://t.me/FashionEmpireBot/fashionempire?startapp=clan_'+encodeURIComponent(String(S.clan.id));
+   const deepLink='https://t.me/FashionEmpireBot?start=clan_'+encodeURIComponent(String(S.clan.id));
    const share='https://t.me/share/url?url='+encodeURIComponent(deepLink)+'&text='+encodeURIComponent('Присоединяйся к моему клану «'+S.clan.name+'» в FASHION EMPIRE! Глава подтвердит твою заявку.');
    TG&&TG.openTelegramLink?TG.openTelegramLink(share):window.open(share,'_blank');return;
  }
